@@ -1,0 +1,78 @@
+1. Módulo: Categoría
+POST - Crear Categoría Principal
+URL: http://localhost:8000/categoria/
+
+Body (JSON):
+ {
+  "nombre": "Pizzas",
+  "descripcion": "Pizzas artesanales al horno de barro",
+  "parent_id": null,
+  "imagen_url": "https://link-imagen.com/pizzas.jpg"
+}
+
+PUT - Actualizar Categoría (Cambiar parent_id)
+URL: http://localhost:8000/categoria/1
+
+Body (JSON):
+{
+  "nombre": "Pizzas Premium",
+  "parent_id": 1
+}
+
+2. Módulo: Ingrediente
+POST - Crear Ingrediente
+URL: http://localhost:8000/ingrediente/
+
+Body (JSON):
+
+{
+  "nombre": "Queso Muzarella",
+  "descripcion": "Queso de alta calidad",
+  "es_alergeno": true
+}
+
+PUT - Actualizar Ingrediente
+URL: http://localhost:8000/ingrediente/1
+Body (JSON):
+{
+  "nombre": "Queso Parmesano",
+  "descripcion": "Queso de alta calidad",
+  "es_alergeno": true
+}
+
+3. Módulo: Producto
+POST - Crear Producto con Relaciones
+URL: http://localhost:8000/producto/
+
+Body (JSON):
+{
+  "nombre": "Pizza Especial",
+  "descripcion": "Muzarella, jamón y morrones",
+  "precio_base": 12500.50,
+  "stock_cantidad": 50,
+  "disponible": true,
+  "imagenes_url": [
+    "https://web.com/pizza1.jpg",
+    "https://web.com/pizza2.jpg"
+  ],
+  "categorias_ids": [1],
+  "ingredientes_ids": [1, 5, 8]
+}
+
+PATCH/PUT - Actualizar Producto
+URL: http://localhost:8000/producto/10
+
+Body (JSON):
+{
+  "precio_base": 14000.0,
+  "stock_cantidad": 45,
+  "ingredientes_ids": [1, 5] 
+}
+
+
+GET - Obtener todos con paginación
+URL: http://localhost:8000/producto/?skip=0&limit=10
+
+
+DELETE - Borrado Lógico
+URL: http://localhost:8000/producto/10
