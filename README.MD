@@ -7,10 +7,9 @@
 ---
 
 ##  Presentación del Proyecto (Video)
-En el video se realiza la demostración completa del funcionamiento, la arquitectura y el código:
+En el siguiente video se realiza la demostración completa del funcionamiento, la arquitectura y el código:
 
-# PEGAR LINK
-
+https://drive.google.com/drive/folders/1516Uc44FChYeDtB1CS-McsP4vMVgNv0a?usp=sharing
 ---
 
 ##  Descripción del Proyecto
