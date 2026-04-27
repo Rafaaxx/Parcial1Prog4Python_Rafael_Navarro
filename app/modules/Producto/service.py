@@ -8,38 +8,35 @@ from .schema import ProductoCreate, ProductoRead, ProductoUpdate
 from sqlmodel import Session, select
 from .model import Producto
 from fastapi import HTTPException, status
-
+from app.modules.Categoria.repository import CategoriaRepository
+from app.modules.Ingrediente.repository import IngredienteRepository
 class ProductoService:
     def __init__(self,uow:ProductoUnitOfWork):
         self.uow=uow
+    def get_categorias_or_404(self, uow:ProductoUnitOfWork, ids: List[int]) -> List[Categoria]:
+        categorias_db=uow.categorias.get_lista_categorias(ids)
+        if len(categorias_db) != len(ids):
+            encontrados = [cat.id for cat in categorias_db]
+            faltantes = [idx for idx in ids if idx not in encontrados]
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Categorías no encontradas: {faltantes}")
+        return categorias_db
+    def get_ingredientes_or_404(self, uow:ProductoUnitOfWork, ids: List[int]) -> List[Ingrediente]:
+        ingredientes_db=uow.ingredientes.get_lista_ingredientes(ids)
+        if len(ingredientes_db) != len(ids):
+            encontrados = [ing.id for ing in ingredientes_db]
+            faltantes = [idx for idx in ids if idx not in encontrados]
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Ingredientes no encontrados: {faltantes}")
+        return ingredientes_db
     def crear(self,data:ProductoCreate)->Producto:
         with self.uow as uow:
             datos=data.model_dump(exclude={"categorias_ids", "ingredientes_ids"})
             producto=Producto(**datos)
             #si se incluyen categorias en la creacion, se validan que existan y se establecen las relaciones correspondientes
             if data.categorias_ids:
-             statement=select(Categoria).where(Categoria.id.in_(data.categorias_ids),Categoria.activo == True)
-             categorias_db=uow.session.exec(statement).all()
-             producto.categorias=categorias_db
-             ids_encontrados = [cat.id for cat in categorias_db]
-             ids_faltantes = [id for id in data.categorias_ids if id not in ids_encontrados] 
-             if ids_faltantes:
-               raise HTTPException(
-                 status_code=status.HTTP_404_NOT_FOUND,
-                 detail=f"Las categorías con los siguientes IDs no existen: {ids_faltantes}"
-           )
+             producto.categorias=self.get_categorias_or_404(uow, data.categorias_ids)
             #si se incluyen ingredientes en la creacion, se validan que existan y se establecen las relaciones correspondientes
             if data.ingredientes_ids:
-                statement=select(Ingrediente).where(Ingrediente.id.in_(data.ingredientes_ids),Ingrediente.activo == True)
-                ingredientes_db=uow.session.exec(statement).all()
-                producto.ingredientes=ingredientes_db
-                ids_encontrados = [ing.id for ing in ingredientes_db]
-                ids_faltantes = [id for id in data.ingredientes_ids if id not in ids_encontrados] 
-                if ids_faltantes:
-                  raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Los ingredientes con los siguientes IDs no existen: {ids_faltantes}"
-                )
+             producto.ingredientes=self.get_ingredientes_or_404(uow, data.ingredientes_ids)
             nuevoProducto=uow.productos.crear(producto)
             return ProductoRead.model_validate(nuevoProducto)
    
@@ -70,24 +67,12 @@ class ProductoService:
             
             #si se incluyen categorias en la actualizacion, se validan que existan y se actualizan las relaciones correspondientes
             if data.categorias_ids is not None:
-                statement = select(Categoria).where(Categoria.id.in_(data.categorias_ids), Categoria.activo == True)
-                categorias_db = uow.session.exec(statement).all()
-                if len(categorias_db) != len(data.categorias_ids):
-                    encontrados = [cat.id for cat in categorias_db]
-                    faltantes = [idx for idx in data.categorias_ids if idx not in encontrados]
-                    raise HTTPException(status_code=404, detail=f"Categorías no encontradas: {faltantes}")
-            
+                categorias_db=self.get_categorias_or_404(uow, data.categorias_ids)
                 producto_db.categorias = categorias_db
             
             #si se incluyen ingredientes en la actualizacion, se validan que existan y se actualizan las relaciones correspondientes
             if data.ingredientes_ids is not None:
-                statement = select(Ingrediente).where(Ingrediente.id.in_(data.ingredientes_ids), Ingrediente.activo == True)
-                ingredientes_db = uow.session.exec(statement).all()
-                if len(ingredientes_db) != len(data.ingredientes_ids):
-                    encontrados = [ing.id for ing in ingredientes_db]
-                    faltantes = [idx for idx in data.ingredientes_ids if idx not in encontrados]
-                    raise HTTPException(status_code=404, detail=f"Ingredientes no encontrados: {faltantes}")
-                
+                ingredientes_db=self.get_ingredientes_or_404(uow, data.ingredientes_ids)
                 producto_db.ingredientes = ingredientes_db
             uow.productos.crear(producto_db)
             return ProductoRead.model_validate(producto_db)
